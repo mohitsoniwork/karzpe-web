@@ -630,3 +630,18 @@ footer { padding: 4rem 40px; background: transparent; }
 .legal-content strong {
     color: var(--text-dark);
 }
+
+/* Success Virtual Card Modal */
+.success-card-modal { text-align: left; }
+.success-virtual-card {
+    background: linear-gradient(135deg, var(--bg-card-dark), #000);
+    padding: 2.5rem; border-radius: 20px;
+    color: #fff; position: relative; overflow: hidden;
+    margin-bottom: 2rem; box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+    text-align: left;
+}
+.success-card-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2.5rem; }
+.card-mock-logo { font-weight: 700; font-size: 1.1rem; }
+.success-card-no { font-family: monospace; font-size: 1.8rem; letter-spacing: 2px; color: var(--bg-card-accent); margin-bottom: 2rem; }
+.success-card-name { font-size: 1.25rem; font-weight: 600; text-transform: uppercase; margin-bottom: 0.25rem; }
+.success-card-email { color: var(--text-muted-dark); font-size: 0.9rem; }

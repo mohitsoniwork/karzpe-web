@@ -16,6 +16,8 @@ export default function Home() {
   const [showComingSoon, setShowComingSoon] = useState(false);
   const [showTerms, setShowTerms] = useState(false);
   const [showPrivacy, setShowPrivacy] = useState(false);
+  const [showSuccessCard, setShowSuccessCard] = useState(false);
+  const [issuedCardNumber, setIssuedCardNumber] = useState('');
 
   useEffect(() => {
     let savedState = null;
@@ -35,9 +37,10 @@ export default function Home() {
 
   const handlePaymentSubmit = async (e) => {
       e.preventDefault();
+      const name = e.target.name.value;
       const phone = e.target.phone.value;
       const email = e.target.email.value;
-      setCurrentState(s => ({ ...s, phone, email }));
+      setCurrentState(s => ({ ...s, name, phone, email }));
       
       setLoadingText('Connecting to Razorpay...');
       setIsLoading(true);
@@ -53,21 +56,23 @@ export default function Home() {
               description: "One-time KarzPe Setup Fee",
               // We omit order_id here so the Legacy Checkout opens successfully without backend validation!
               handler: function (response) {
-                  setLoadingText('Processing Payment Sandbox...');
+                  setLoadingText('Processing Payment...');
                   setIsLoading(true);
                   
                   // Simulate 1.5s verification delay
                   setTimeout(() => {
                       setIsLoading(false);
-                      setCurrentState(prev => {
-                          const next = {...prev, hasPaid: true, step: STEPS.DETAILS};
-                          localStorage.setItem('loancard_state', JSON.stringify(next));
-                          return next;
-                      });
-                      scrollToSection('app-flow');
+                      
+                      let counter = parseInt(localStorage.getItem('karzpe_card_counter') || '5000', 10);
+                      counter++;
+                      localStorage.setItem('karzpe_card_counter', counter.toString());
+                      
+                      const newCardNo = `#${counter}KP`;
+                      setIssuedCardNumber(newCardNo);
+                      setShowSuccessCard(true);
                   }, 1500);
               },
-              prefill: { name: "User", email: email, contact: phone },
+              prefill: { name: name, email: email, contact: phone },
               theme: { color: "#18191a" }
           };
           
@@ -114,6 +119,16 @@ export default function Home() {
   const resetApp = () => setCurrentState({
       step: STEPS.PAYMENT, hasPaid: false, phone: '', email: '', name: '', pan: '', empType: 'salaried', salary: 30000, loanAmt: 50000, tenure: 6
   });
+
+  const closeSuccessCard = () => {
+      setShowSuccessCard(false);
+      setCurrentState(prev => {
+          const next = {...prev, hasPaid: true, step: STEPS.DETAILS};
+          localStorage.setItem('loancard_state', JSON.stringify(next));
+          return next;
+      });
+      scrollToSection('app-flow');
+  };
 
   const scrollToSection = (id) => {
       const el = document.getElementById(id);
@@ -260,6 +275,13 @@ export default function Home() {
 
                         <form onSubmit={handlePaymentSubmit}>
                             <div className="form-group">
+                                <label>Full Name</label>
+                                <div className="input-with-icon">
+                                    <i className="fa-solid fa-user"></i>
+                                    <input type="text" name="name" placeholder="John Doe" required defaultValue={currentState.name}/>
+                                </div>
+                            </div>
+                            <div className="form-group">
                                 <label>Mobile Number</label>
                                 <div className="input-with-icon">
                                     <i className="fa-solid fa-phone"></i>
@@ -274,7 +296,7 @@ export default function Home() {
                                 </div>
                             </div>
                             <button type="submit" className="btn btn-full btn-primary btn-large">
-                                Pay ₹79 Securely
+                                Proceed
                             </button>
                         </form>
                     </div>
@@ -290,7 +312,7 @@ export default function Home() {
                         <form onSubmit={handleDetailsSubmit}>
                             <div className="form-group">
                                 <label>Full Name (PAN)</label>
-                                <input type="text" name="fullName" placeholder="Enter Full Name" required />
+                                <input type="text" name="fullName" placeholder="Enter Full Name" required defaultValue={currentState.name} />
                             </div>
                             
                             <div className="form-group">
@@ -467,6 +489,32 @@ export default function Home() {
                     <p><strong>3. Data Security</strong><br/>We employ bank-grade encryption to protect your sensitive data from unauthorized access.</p>
                     <p><strong>4. Third-Party Sharing</strong><br/>We share data with verified lending partners solely for the purpose of facilitating your loan request.</p>
                 </div>
+            </div>
+        </div>
+      )}
+
+      {/* Payment Success Virtual Card Modal */}
+      {showSuccessCard && (
+        <div className="coming-soon-overlay" onClick={closeSuccessCard}>
+            <div className="coming-soon-modal success-card-modal" onClick={e => e.stopPropagation()}>
+                <h2 style={{color: '#18191a', marginBottom: '0.5rem', textAlign: 'center'}}>Payment Successful!</h2>
+                <p className="text-muted" style={{marginBottom: '2rem', textAlign: 'center'}}>Your exclusive KarzPe Virtual Card has been generated.</p>
+                
+                <div className="success-virtual-card">
+                    <div className="success-card-top">
+                        <div className="card-mock-logo"><i className="fa-solid fa-wallet"></i> KarzPe</div>
+                        <i className="fa-solid fa-wifi" style={{transform: 'rotate(90deg)', fontSize: '1.5rem'}}></i>
+                    </div>
+                    <div className="success-card-no">{issuedCardNumber}</div>
+                    <div className="success-card-bottom">
+                        <div className="success-card-name">{currentState.name || 'Valued Member'}</div>
+                        <div className="success-card-email">{currentState.email}</div>
+                    </div>
+                </div>
+
+                <button className="btn btn-full btn-primary btn-large mt-4" onClick={closeSuccessCard}>
+                    Continue to Profile <i className="fa-solid fa-arrow-right"></i>
+                </button>
             </div>
         </div>
       )}
